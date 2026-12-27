@@ -1,0 +1,25 @@
+name: i13918-fork-pr
+
+on:
+  push:
+    branches: [ i13768-pr ]
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  open_pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: create internal fork PR via GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "TOKEN_LEN=${#GH_TOKEN}"
+          curl -sS -X POST -H "Authorization: bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/tayara-group/pet-project-ts/pulls \
+            -d '{"title":"i13918 fork pull_request oidc probe","head":"i13768-pr","base":"master","body":"temp fork PR for pull_request OIDC sub"}' \
+            | tee /tmp/i13918_pr.json
+          echo
+          echo "PR_RESP_B64=$(base64 -w0 /tmp/i13918_pr.json)"
