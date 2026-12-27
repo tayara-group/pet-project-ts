@@ -1,0 +1,35 @@
+name: i13918-cleanup
+
+on:
+  push:
+    branches: [ i13768-pr ]
+
+permissions:
+  pull-requests: write
+  contents: write
+  actions: write
+
+jobs:
+  close_pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: close fork PR 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sS -X PATCH -H "Authorization: bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/tayara-group/pet-project-ts/pulls/1 \
+            -d '{"state":"closed"}' | head -c 400
+          echo
+      - name: list queued runs in fork repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sS -H "Authorization: bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/tayara-group/pet-project-ts/actions/runs?status=queued&per_page=50" -o /tmp/i13918_q.json
+          python3 - <<'PY'
+          import json
+          j = json.load(open('/tmp/i13918_q.json'))
+          for w in j.get('workflow_runs', []):
+              print(w['id'], w['name'], w['event'], w['status'])
+          PY
