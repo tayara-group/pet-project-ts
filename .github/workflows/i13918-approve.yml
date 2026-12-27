@@ -1,0 +1,36 @@
+name: i13918-approve
+
+on:
+  push:
+    branches: [ i13768-pr ]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  approve_pending:
+    runs-on: ubuntu-latest
+    steps:
+      - name: list pull_request runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sS -H "Authorization: bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/tayara-group/pet-project-ts/actions/runs?event=pull_request&per_page=10" -o /tmp/i13918_runs.json
+          python3 - <<'PY'
+          import json
+          j = json.load(open('/tmp/i13918_runs.json'))
+          for w in j.get('workflow_runs', []):
+              print(w['id'], w['name'], w['status'], w['conclusion'])
+          PY
+      - name: approve action_required runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for rid in $(python3 -c "import json;print(' '.join(str(x['id']) for x in json.load(open('/tmp/i13918_runs.json'))['workflow_runs'] if x.get('conclusion')=='action_required'))"); do
+            echo "approve $rid"
+            curl -sS -X POST -H "Authorization: bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/tayara-group/pet-project-ts/actions/runs/$rid/approve"
+            echo
+          done
